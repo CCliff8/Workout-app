@@ -2,10 +2,20 @@
 
 Minimal workout timer: pick a workout, press Start, press **Lap** at the end of each round, and the app times the break and starts the next round. Circuit, EMOM and AMRAP modes, exercise photos, and a history calendar.
 
-## Use it
-Open the GitHub Pages link on your phone and choose "Install app" / "Add to Home screen". After the first visit it works **offline**.
+**Live app: https://ccliff8.github.io/Workout-app/**
 
-Workouts are saved **on the phone** (browser storage). In the History tab:
+## Use it
+1. Open the link above in Chrome on your phone, with internet.
+2. Chrome menu (⋮) → **Install app** / **Add to Home screen**.
+3. Open it once from the new icon. After that it works **offline**, and your computer doesn't need to be on.
+
+The app is hosted by GitHub Pages (served from `main`). Pushing to `main` updates it within a couple of minutes; phones pick up the new version the next time they open it online.
+
+### Workouts
+10 ready-made workouts: 8 circuits, 1 EMOM, 1 AMRAP. For circuits you set the rounds and the break; press **Lap** at the end of each round and the app runs the rest timer and starts the next round by itself. Tap an exercise to see a short photo animation of the movement.
+
+### History and backup
+Workouts are saved **on the phone** (browser storage). Clearing the browser's site data deletes them, so export from time to time. In the History tab:
 - **Export .md** shares/downloads `workout-log.md` (one line per workout).
 - **Import .md** restores or merges a previously exported file.
 
