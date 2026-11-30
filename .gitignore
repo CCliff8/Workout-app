@@ -1,0 +1,5 @@
+# personal workout history - keep it out of the public repo
+workout-log.md
+.DS_Store
+.claude/
+__pycache__/

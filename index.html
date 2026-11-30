@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1115">
+<title>Workout</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--line:#2a2e38;--tx:#f2f3f5;--mut:#8b93a1;--acc:#4ade80;--rest:#60a5fa;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:0 16px calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+h1{font-size:24px;margin:20px 0 12px}h2{font-size:15px;color:var(--mut);margin:0 0 8px;font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.item{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item b{display:block}.sub{color:var(--mut);font-size:14px}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 8px;white-space:nowrap}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+button.big{width:100%;padding:18px;font-size:20px;font-weight:600;background:var(--acc);color:#06210f;border:0}
+button.sec{width:100%;margin-top:10px}
+.back{background:none;border:0;color:var(--mut);padding:16px 0 0}
+ol,ul{margin:6px 0;padding-left:22px}li{margin:4px 0}
+.row{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.step{display:flex;align-items:center;gap:12px}.step button{width:44px;height:44px;font-size:22px;padding:0}.step span{min-width:44px;text-align:center;font-size:20px;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mut);padding:16px}nav button.on{color:var(--acc);font-weight:600}
+.run{text-align:center;padding-top:24px}
+.phase{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.run.rest .phase{color:var(--rest)}
+.clock{font-size:92px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
+.run.rest .clock{color:var(--rest)}
+.list{text-align:left;margin:18px 0}
+.list li.cur{color:var(--acc);font-weight:600}
+.lapbtn{height:120px;font-size:30px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{color:var(--mut);font-size:12px;padding:4px 0}
+.cal .d{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);font-size:15px;cursor:pointer;border:1px solid transparent}
+.cal .d.e{background:none;cursor:default}.cal .d.has{background:#14351f;color:var(--acc);font-weight:600}
+.cal .d.today{border-color:var(--mut)}.cal .d.sel{border-color:var(--acc)}
+.cal .d i{font-size:10px;font-style:normal;color:var(--acc)}
+.msg{color:var(--warn);font-size:13px;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"><button data-t="lib">Library</button><button data-t="cal">Calendar</button></nav>
+<script>
+// ---------- Library ----------
+const W = [
+ {id:1,name:"Classic",type:"circuit",items:["Pushups 8-15","Split squats 8-12/leg","Table rows 8-12","Glute bridges 15","Plank 40s"]},
+ {id:2,name:"Pull-focus",type:"circuit",items:["Table rows 10-15","Towel curls (isometric) 20s","Reverse lunges 10/leg","Pike pushups 6-10","Hollow hold 30s"]},
+ {id:3,name:"Legs-heavy",type:"circuit",items:["Squats (3s down) 12","Step-ups 10/leg","Single-leg bridges 10/leg","Pushups 10","Side plank 30s/side"]},
+ {id:4,name:"Push-focus",type:"circuit",items:["Decline pushups 8-12","Chair dips 10-15","Pike pushups 6-10","Rows 10","Leg raises 10-12"]},
+ {id:5,name:"Tempo day",type:"circuit",items:["Pushups (4s down) 6-8","Squats (4s down) 8-10","Rows (4s down) 8","Bridges (3s hold) 10","Plank 45s"]},
+ {id:6,name:"Single-limb",type:"circuit",items:["Pistol squat to chair 5/leg","Archer pushups 5/side","One-arm towel row 8/side","Single-leg bridge 10/leg","Bird-dog 10/side"]},
+ {id:7,name:"Core-heavy",type:"circuit",items:["Pushups 10-15","Lunges 10/leg","Rows 10-12","Hollow hold 30s","Mountain climbers 30s","Dead bug 10/side"]},
+ {id:8,name:"Explosive",type:"circuit",items:["Jump squats 10","Explosive pushups (hands off floor if possible) 6-8","Rows 10","Skater jumps 10/side","Plank 40s"]},
+ {id:9,name:"Minimal-time EMOM",type:"emom",cycles:4,items:["Pushups 10","Squats 15","Rows 10","Plank 30s","Rest / mobility"]},
+ {id:10,name:"Max-effort AMRAP",type:"amrap",minutes:18,items:["5 pushups","10 squats","5 rows","10 bridges","20s plank"]},
+];
+const sub = w => w.type==="emom" ? `EMOM · ${w.cycles*5} min` : w.type==="amrap" ? `AMRAP · ${w.minutes} min` : `${w.items.length} exercises · circuit`;
+
+// ---------- Helpers ----------
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,"0");
+const fmt = s => { s=Math.max(0,Math.floor(s)); return `${pad(Math.floor(s/60))}:${pad(s%60)}`; };
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc = s => String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const store = { get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
+
+// ---------- Audio / vibration / wake lock ----------
+let ac, wake;
+function unlock(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch{} try{ navigator.wakeLock?.request("screen").then(l=>wake=l).catch(()=>{}) }catch{} }
+function beep(n=1,f=880){ try{ for(let i=0;i<n;i++){ const o=ac.createOscillator(),g=ac.createGain(); o.frequency.value=f; o.connect(g); g.connect(ac.destination); const t=ac.currentTime+i*.25; g.gain.setValueAtTime(.3,t); g.gain.exponentialRampToValueAtTime(.001,t+.18); o.start(t); o.stop(t+.2);} }catch{} navigator.vibrate?.(n===1?200:[200,100,200,100,200]); }
+function release(){ try{wake?.release()}catch{} wake=null; }
+
+// ---------- Log (server md file + offline queue) ----------
+let entries = [], logMsg = "";
+const lineOf = e => [e.date,e.time,e.name,`rounds ${e.rounds}`,`rest ${e.rest}s`,`total ${fmt(e.total)}`,`laps ${e.laps||"-"}`].join(" | ");
+function parse(text){
+  return text.split("\n").filter(l=>l.startsWith("- ")).map(l=>{
+    const p=l.slice(2).split(" | ").map(s=>s.trim());
+    return {date:p[0],time:p[1],name:p[2],rest:p.slice(3).join(" · ")};
+  }).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date));
+}
+async function loadLog(){
+  try{
+    const r = await fetch("/api/log"); if(!r.ok) throw 0;
+    entries = parse(await r.text()); store.set("cache",entries); logMsg="";
+  }catch{ entries = store.get("cache",[]); logMsg="Offline: showing last known log."; }
+  await flush();
+}
+async function flush(){
+  const q = store.get("pending",[]); const left=[];
+  for(const e of q){ try{ const r=await fetch("/api/log",{method:"POST",body:JSON.stringify({line:lineOf(e)})}); if(!r.ok) throw 0; entries.push({date:e.date,time:e.time,name:e.name,rest:`rounds ${e.rounds}`}); }catch{ left.push(e);} }
+  store.set("pending",left);
+  if(left.length) logMsg=`${left.length} workout(s) not saved to Mac yet - will retry.`;
+}
+async function save(e){ store.set("pending",[...store.get("pending",[]),e]); await flush(); }
+
+// ---------- State ----------
+let tab="lib", sel=null, run=null, tick=null, calMonth=new Date(), calDay=ymd(new Date());
+const cfg = id => ({rounds:W.find(w=>w.id===id).cycles||3,rest:60,...store.get("cfg"+id,{})});
+
+// ---------- Views ----------
+function render(){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  $("#nav").style.display = run ? "none" : "flex";
+  const a=$("#app");
+  if(run) return a.innerHTML=runView();
+  if(tab==="cal") return a.innerHTML=calView();
+  a.innerHTML = sel ? detailView(sel) : libView();
+}
+function libView(){
+  return `<h1>Library</h1>`+W.map(w=>`<div class="card item" data-open="${w.id}"><div><b>${w.id}. ${esc(w.name)}</b><span class="sub">${esc(w.items.join(" · "))}</span></div><span class="tag">${sub(w)}</span></div>`).join("");
+}
+function detailView(w){
+  const c=cfg(w.id);
+  let setup="";
+  if(w.type==="circuit") setup=`
+    <div class="card"><div class="row" style="margin:0 0 12px"><span>Rounds</span><div class="step"><button data-step="rounds" data-d="-1">−</button><span>${c.rounds}</span><button data-step="rounds" data-d="1">+</button></div></div>
+    <div class="row" style="margin:0"><span>Break between rounds</span><div class="step"><button data-step="rest" data-d="-15">−</button><span>${c.rest}s</span><button data-step="rest" data-d="15">+</button></div></div></div>
+    <p class="sub">Stop 1-2 reps short of failure. Last round: to failure.</p>`;
+  if(w.type==="emom") setup=`<div class="card"><div class="row" style="margin:0"><span>Repeats (5 min each)</span><div class="step"><button data-step="rounds" data-d="-1">−</button><span>${c.rounds}</span><button data-step="rounds" data-d="1">+</button></div></div></div>`;
+  return `<button class="back" data-back>‹ Library</button><h1>${esc(w.name)}</h1>
+    <div class="card"><ol>${w.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ol></div>${setup}
+    <button class="big" data-start>Start</button>`;
+}
+function runView(){
+  const r=run, w=r.w;
+  if(r.phase==="done") return `<div class="run"><div class="phase">Done</div><div class="clock">${fmt(r.total)}</div>
+    <p>${esc(w.name)} · ${w.type==="amrap"?r.laps.length+" rounds":r.rounds+" rounds"} logged ${r.saved?"✓":""}</p><button class="big" data-finish>Close</button></div>`;
+  const items = w.type==="emom" ? w.items : w.items;
+  let head="", body="";
+  if(w.type==="circuit"){
+    const last=r.phase==="work"&&r.idx===r.rounds-1;
+    head=`Round ${r.idx+1} / ${r.rounds}${r.phase==="rest"?" · rest":""}${last?" · to failure":""}`;
+    body=`<ul class="list">${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+      ${r.phase==="work"?`<button class="big lapbtn" data-lap>${r.idx===r.rounds-1?"Finish":"Lap"}</button>`:`<button class="sec" style="width:100%;padding:18px" data-skip>Skip rest</button>`}`;
+  } else if(w.type==="emom"){
+    head=`Minute ${r.min+1} / ${r.rounds*5}`;
+    body=`<ul class="list">${items.map((i,k)=>`<li class="${k===r.min%5?"cur":""}">Min ${k+1}: ${esc(i)}</li>`).join("")}</ul>`;
+  } else {
+    head=`${r.laps.length} rounds done`;
+    body=`<ul class="list">${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><button class="big lapbtn" data-lap>Round done</button>`;
+  }
+  return `<div class="run ${r.phase==="rest"?"rest":""}"><div class="phase">${head}</div><div class="clock" id="clock">00:00</div>
+    ${r.phase==="rest"?'<div class="sub">Next round starts automatically</div>':""}${body}
+    <button class="back" data-stop>Stop workout</button></div>`;
+}
+function calView(){
+  const y=calMonth.getFullYear(), m=calMonth.getMonth(), first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), off=(first.getDay()+6)%7;
+  const by={}; entries.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+  let cells=["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<div class="h">${d}</div>`).join("")+'<div class="d e"></div>'.repeat(off);
+  for(let d=1;d<=days;d++){ const k=`${y}-${pad(m+1)}-${pad(d)}`, n=(by[k]||[]).length;
+    cells+=`<div class="d ${n?"has":""} ${k===ymd(new Date())?"today":""} ${k===calDay?"sel":""}" data-day="${k}">${d}${n?`<i>${"●".repeat(Math.min(n,3))}</i>`:""}</div>`; }
+  const monthKey=`${y}-${pad(m+1)}`, count=entries.filter(e=>e.date.startsWith(monthKey)).length;
+  const dayE=by[calDay]||[];
+  return `<h1>Calendar</h1><div class="row"><button data-mo="-1">‹</button><b>${first.toLocaleString("en",{month:"long",year:"numeric"})} · ${count} workouts</b><button data-mo="1">›</button></div>
+    <div class="cal">${cells}</div>
+    <h2 style="margin-top:18px">${calDay}</h2>
+    ${dayE.length?dayE.map(e=>`<div class="card"><b>${esc(e.name)}</b> <span class="sub">${esc(e.time)} · ${esc(e.rest)}</span></div>`).join(""):'<p class="sub">No workout.</p>'}
+    ${logMsg?`<div class="msg">${esc(logMsg)}</div>`:""}`;
+}
+
+// ---------- Workout engine ----------
+function start(){
+  const w=sel, c=cfg(w.id); unlock();
+  const now=Date.now();
+  run={w,phase:"work",idx:0,t0:now,pStart:now,laps:[],
+    rounds:c.rounds, rest:c.rest, min:0};
+  if(w.type==="amrap") run.rounds=0;
+  beep(1,660); render(); clearInterval(tick); tick=setInterval(update,250); update();
+}
+function update(){
+  if(!run||run.phase==="done") return;
+  const r=run, w=r.w, now=Date.now(), el=(now-r.pStart)/1000; let t=el;
+  if(w.type==="circuit"){
+    if(r.phase==="rest"){
+      t=r.rest-el;
+      const sec=Math.ceil(t); if(sec<=3&&sec>0&&r.lastBeep!==sec){r.lastBeep=sec;beep(1,660)}
+      if(t<=0){ r.phase="work"; r.idx++; r.pStart=now; r.lastBeep=0; beep(3,990); render(); t=0; }
+    }
+  } else if(w.type==="emom"){
+    const total=r.rounds*5*60, e=(now-r.t0)/1000;
+    if(e>=total) return finish(e);
+    const m=Math.floor(e/60); if(m!==r.min){ r.min=m; beep(m%5===4?1:2,m%5===4?660:990); render(); }
+    t=60-(e%60);
+  } else {
+    const total=w.minutes*60, e=(now-r.t0)/1000;
+    if(e>=total) return finish(total);
+    t=total-e;
+  }
+  const c=$("#clock"); if(c) c.textContent=fmt(w.type==="circuit"&&r.phase==="work"?el:t);
+}
+function lap(){
+  const r=run, now=Date.now();
+  if(r.w.type==="amrap"){ r.laps.push(Math.round((now-r.t0)/1000)); navigator.vibrate?.(80); render(); update(); return; }
+  r.laps.push(Math.round((now-r.pStart)/1000));
+  if(r.idx>=r.rounds-1) return finish((now-r.t0)/1000);
+  r.phase="rest"; r.pStart=now; r.lastBeep=0; beep(1,660); render(); update();
+}
+async function finish(total){
+  const r=run; clearInterval(tick); r.phase="done"; r.total=Math.round(total); beep(3,990); release();
+  const d=new Date(r.t0), w=r.w;
+  const laps = w.type==="amrap" ? "" : r.laps.map(fmt).join(", ");
+  const rounds = w.type==="amrap" ? r.laps.length : w.type==="emom" ? r.rounds+"×5min" : r.rounds;
+  r.saved=false; render();
+  await save({date:ymd(d),time:`${pad(d.getHours())}:${pad(d.getMinutes())}`,name:w.name,rounds,rest:w.type==="circuit"?r.rest:0,total:r.total,laps});
+  r.saved=!store.get("pending",[]).length; render();
+}
+
+// ---------- Events ----------
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-open],[data-day]"); if(!t) return;
+  const d=t.dataset;
+  if(t.parentElement?.id==="nav"){ tab=d.t; sel=null; if(tab==="cal") loadLog().then(render); return render(); }
+  if(d.open){ sel=W.find(w=>w.id==d.open); return render(); }
+  if(d.back!==undefined){ sel=null; return render(); }
+  if(d.step){ const c=cfg(sel.id); c[d.step]=Math.max(d.step==="rest"?0:1,c[d.step]+ +d.d); store.set("cfg"+sel.id,c); return render(); }
+  if(d.start!==undefined) return start();
+  if(d.lap!==undefined) return lap();
+  if(d.skip!==undefined){ run.pStart=0; return update(); }
+  if(d.stop!==undefined){ if(confirm("Stop this workout? It won't be logged.")){ clearInterval(tick); release(); run=null; render(); } return; }
+  if(d.finish!==undefined){ run=null; sel=null; tab="cal"; calMonth=new Date(); calDay=ymd(new Date()); return render(); }
+  if(d.mo){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +d.mo,1); return render(); }
+  if(d.day){ calDay=d.day; return render(); }
+});
+loadLog().then(render); render();
+</script>
+</body>
+</html>
