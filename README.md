@@ -1,16 +1,27 @@
 # Workout app
 
-Minimal workout timer: pick a workout, press Start, press **Lap** at the end of each round, and the app times the break and starts the next round. Finished workouts are logged to `workout-log.md` and shown in a calendar.
+Minimal workout timer: pick a workout, press Start, press **Lap** at the end of each round, and the app times the break and starts the next round. Circuit, EMOM and AMRAP modes, exercise photos, and a history calendar.
 
-## Run
-```
-python3 server.py
-```
-Open the printed `http://<your-mac-ip>:8080` on your phone (same Wi-Fi). Needs only Python 3, no dependencies.
+## Use it
+Open the GitHub Pages link on your phone and choose "Install app" / "Add to Home screen". After the first visit it works **offline**.
 
-## Security notes
-- The server has **no login** and listens on your local network only. Run it on trusted Wi-Fi; don't port-forward it to the internet.
-- It serves only `index.html` and `/api/log`. Your log (`workout-log.md`) is git-ignored.
+Workouts are saved **on the phone** (browser storage). In the History tab:
+- **Export .md** shares/downloads `workout-log.md` (one line per workout).
+- **Import .md** restores or merges a previously exported file.
+
+## Run locally
+```
+python3 -m http.server 8080
+```
+then open http://localhost:8080. No dependencies.
+
+## Files
+- `index.html` the whole app
+- `sw.js`, `manifest.webmanifest`, `icon-*.png` offline + install support (bump `CACHE` in `sw.js` after adding images)
+- `img/` exercise photos
+
+## Credits
+Exercise photos in `img/` come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain / Unlicense).
 
 ## License
 MIT, see [LICENSE](LICENSE).
