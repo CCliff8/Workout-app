@@ -131,12 +131,12 @@ nav button.on{background:var(--acc);color:var(--acc-ink)}nav svg{width:20px;heig
 // exercise = [name, reps/time, image id]  (image = filename in /img without -0/-1.jpg; "" = none)
 const W = [
  {id:1,name:"Classic",type:"circuit",items:[["Pushups","8-15","Pushups"],["Split squats","8-12/leg","Split_Squats"],["Table rows","8-12","Inverted_Row"],["Glute bridges","15","Butt_Lift_Bridge"],["Plank","40s","Plank"]]},
- {id:2,name:"Pull-focus",type:"circuit",items:[["Table rows","10-15","Inverted_Row"],["Towel curls (isometric)","20s",""],["Reverse lunges","10/leg","Crossover_Reverse_Lunge"],["Pike pushups","6-10",""],["Hollow hold","30s",""]]},
+ {id:2,name:"Pull-focus",type:"circuit",items:[["Table rows","10-15","Inverted_Row"],["Towel curls (isometric)","20s","fig-towel-curl"],["Reverse lunges","10/leg","Crossover_Reverse_Lunge"],["Pike pushups","6-10","fig-pike-pushup"],["Hollow hold","30s","fig-hollow-hold"]]},
  {id:3,name:"Legs-heavy",type:"circuit",items:[["Squats (3s down)","12","Bodyweight_Squat"],["Step-ups","10/leg","Step-up_with_Knee_Raise"],["Single-leg bridges","10/leg","Single_Leg_Glute_Bridge"],["Pushups","10","Pushups"],["Side plank","30s/side","Side_Bridge"]]},
- {id:4,name:"Push-focus",type:"circuit",items:[["Decline pushups","8-12","Decline_Push-Up"],["Chair dips","10-15","Bench_Dips"],["Pike pushups","6-10",""],["Rows","10","Inverted_Row"],["Leg raises","10-12","Flat_Bench_Lying_Leg_Raise"]]},
+ {id:4,name:"Push-focus",type:"circuit",items:[["Decline pushups","8-12","Decline_Push-Up"],["Chair dips","10-15","Bench_Dips"],["Pike pushups","6-10","fig-pike-pushup"],["Rows","10","Inverted_Row"],["Leg raises","10-12","Flat_Bench_Lying_Leg_Raise"]]},
  {id:5,name:"Tempo day",type:"circuit",items:[["Pushups (4s down)","6-8","Pushups"],["Squats (4s down)","8-10","Bodyweight_Squat"],["Rows (4s down)","8","Inverted_Row"],["Bridges (3s hold)","10","Butt_Lift_Bridge"],["Plank","45s","Plank"]]},
- {id:6,name:"Single-limb",type:"circuit",items:[["Pistol squat to chair","5/leg",""],["Archer pushups","5/side",""],["One-arm towel row","8/side",""],["Single-leg bridge","10/leg","Single_Leg_Glute_Bridge"],["Bird-dog","10/side",""]]},
- {id:7,name:"Core-heavy",type:"circuit",items:[["Pushups","10-15","Pushups"],["Lunges","10/leg","Bodyweight_Walking_Lunge"],["Rows","10-12","Inverted_Row"],["Hollow hold","30s",""],["Mountain climbers","30s","Mountain_Climbers"],["Dead bug","10/side","Dead_Bug"]]},
+ {id:6,name:"Single-limb",type:"circuit",items:[["Pistol squat to chair","5/leg","fig-pistol-squat"],["Archer pushups","5/side","fig-archer-pushup"],["One-arm towel row","8/side","fig-towel-row"],["Single-leg bridge","10/leg","Single_Leg_Glute_Bridge"],["Bird-dog","10/side","fig-bird-dog"]]},
+ {id:7,name:"Core-heavy",type:"circuit",items:[["Pushups","10-15","Pushups"],["Lunges","10/leg","Bodyweight_Walking_Lunge"],["Rows","10-12","Inverted_Row"],["Hollow hold","30s","fig-hollow-hold"],["Mountain climbers","30s","Mountain_Climbers"],["Dead bug","10/side","Dead_Bug"]]},
  {id:8,name:"Explosive",type:"circuit",items:[["Jump squats","10","Freehand_Jump_Squat"],["Explosive pushups (hands off floor if possible)","6-8","Plyo_Push-up"],["Rows","10","Inverted_Row"],["Skater jumps","10/side","Lateral_Bound"],["Plank","40s","Plank"]]},
  {id:9,name:"Minimal-time EMOM",type:"emom",cycles:4,items:[["Pushups","10","Pushups"],["Squats","15","Bodyweight_Squat"],["Rows","10","Inverted_Row"],["Plank","30s","Plank"],["Rest / mobility","",""]]},
  {id:10,name:"Max-effort AMRAP",type:"amrap",minutes:18,items:[["Pushups","5","Pushups"],["Squats","10","Bodyweight_Squat"],["Rows","5","Inverted_Row"],["Bridges","10","Butt_Lift_Bridge"],["Plank","20s","Plank"]]},
@@ -152,7 +152,8 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
 const ICON_PH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>';
-const thumb = img => img ? `<div class="tn"><img src="img/${img}-0.jpg" loading="lazy" alt=""></div>` : `<div class="tn ph">${ICON_PH}</div>`;
+const src = (img,n) => `img/${img}-${n}.${img.startsWith("fig-")?"svg":"jpg"}`;
+const thumb = img => img ? `<div class="tn"><img src="${src(img,0)}" loading="lazy" alt=""></div>` : `<div class="tn ph">${ICON_PH}</div>`;
 
 // ---------- Audio / vibration / wake lock ----------
 let ac, wake;
@@ -324,7 +325,7 @@ async function finish(total){
 // ---------- Events ----------
 function viewer(img,name,rep){
   const s=document.createElement("div"); s.className="sheet";
-  s.innerHTML=`<div class="big">${img?`<img src="img/${img}-0.jpg" alt=""><img src="img/${img}-1.jpg" alt="">`:`<div class="tn ph" style="position:absolute;inset:0;border-radius:0">${ICON_PH}</div>`}</div><h2>${esc(name)}</h2><p>${esc(rep)}${img?"":" · no photo yet"}</p>`;
+  s.innerHTML=`<div class="big">${img?`<img src="${src(img,0)}" alt=""><img src="${src(img,1)}" alt="">`:`<div class="tn ph" style="position:absolute;inset:0;border-radius:0">${ICON_PH}</div>`}</div><h2>${esc(name)}</h2><p>${esc(rep)}${img.startsWith("fig-")?" · illustration":""}</p>`;
   s.onclick=()=>s.remove(); document.body.appendChild(s);
 }
 document.addEventListener("click",e=>{
