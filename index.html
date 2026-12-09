@@ -135,11 +135,15 @@ nav button.on{background:var(--acc);color:var(--acc-ink)}nav svg{width:20px;heig
 .repbox button{width:52px;height:52px;border-radius:50%;background:var(--surf2);font-size:26px;flex:none}
 .repbox input{flex:1;min-width:0;text-align:center;font-size:26px;font-weight:800;background:var(--surf2);border:0;border-radius:16px;padding:12px;color:var(--acc);font-family:inherit}
 .pick .item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;z-index:30;white-space:nowrap;animation:in .3s backwards}
+.drop{position:fixed;inset:12px;z-index:40;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(11,13,18,.88);border:2px dashed var(--acc);border-radius:28px;color:var(--acc);font-size:22px;font-weight:800}
+.drop.on{display:flex}
 .pick .item:active{background:var(--surf2)}.pick .tn{width:48px;flex:none}.pick b{display:block}
 </style>
 </head>
 <body>
 <div class="wrap"><div id="app"></div></div>
+<div class="drop" id="drop">Drop your workout-log.md here to import it</div>
 <nav id="nav">
   <button data-t="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Train</button>
   <button data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>History</button>
@@ -212,11 +216,14 @@ async function exportLog(){
   try{ if(navigator.canShare?.({files:[f]})){ await navigator.share({files:[f],title:"Workout log"}); return; } }catch(e){ if(e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download="workout-log.md"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
 function importLog(file){
-  file.text().then(t=>{
+  if(file.size>2e6){ toast("That file is too big"); return Promise.resolve(); }
+  return file.text().then(t=>{
     const have=new Set(store.get("log",[]));
     const add=t.split("\n").filter(l=>l.startsWith("- ")).map(l=>l.slice(2).trim().slice(0,500)).filter(l=>/^\d{4}-\d{2}-\d{2} \|/.test(l)&&!have.has(l));
-    store.set("log",[...have,...add].sort()); loadLog(); render();
+    store.set("log",[...have,...add].sort()); loadLog();
+    toast(add.length?`Imported ${add.length} workout${add.length===1?"":"s"}`:"Nothing new to import"); render();
   });
 }
 function streak(){
@@ -449,7 +456,20 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{ if(!editing) return; const t=e.target;
   if(t.id==="ed-name") editing.name=t.value; else if(t.dataset.edReps!==undefined) editing.items[+t.dataset.edReps][1]=t.value; });
-document.addEventListener("change",e=>{ if(e.target.matches("[data-import]")&&e.target.files[0]) importLog(e.target.files[0]); });
+// drag & drop a workout-log.md anywhere on the page (laptop)
+let dragN=0;
+const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes("Files");
+addEventListener("dragenter",e=>{ if(!hasFiles(e)) return; e.preventDefault(); dragN++; $("#drop").classList.add("on"); });
+addEventListener("dragover",e=>{ if(hasFiles(e)) e.preventDefault(); });
+addEventListener("dragleave",e=>{ if(!hasFiles(e)) return; if(--dragN<=0){ dragN=0; $("#drop").classList.remove("on"); } });
+addEventListener("drop",e=>{
+  if(!hasFiles(e)) return; e.preventDefault(); dragN=0; $("#drop").classList.remove("on");
+  const f=[...e.dataTransfer.files].find(f=>/\.(md|markdown|txt)$/i.test(f.name));
+  if(!f) return toast("Drop a .md file");
+  if(!run&&!editing){ tab="cal"; sel=null; }
+  importLog(f);
+});
+document.addEventListener("change",e=>{ if(e.target.matches("[data-import]")&&e.target.files[0]){ importLog(e.target.files[0]); e.target.value=""; } });
 // one-time safety copy of the history before any newer data code touches it
 try{ if(!localStorage.getItem("wk_log_backup") && localStorage.getItem("log")) localStorage.setItem("wk_log_backup",localStorage.getItem("log")); localStorage.setItem("wk_ver","2"); }catch{}
 loadLog(); render();

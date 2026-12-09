@@ -21,7 +21,7 @@ The app is hosted by GitHub Pages (served from `main`). Pushing to `main` update
 ### History and backup
 Workouts are saved **on the phone** (browser storage). Clearing the browser's site data deletes them, so export from time to time. In the History tab:
 - **Export .md** shares/downloads `workout-log.md` (one line per workout).
-- **Import .md** restores or merges a previously exported file.
+- **Import .md** restores or merges a previously exported file. On a laptop you can also **drag and drop** the `.md` file anywhere on the page. Duplicates are skipped.
 
 Your history, settings and custom workouts live in the browser's storage and are kept when the app is updated.
 
