@@ -39,7 +39,7 @@ h1{font-size:34px;line-height:1.1;margin:4px 0 14px;font-weight:800;letter-spaci
 .card h3{margin:0 0 2px;font-size:20px;font-weight:700}
 .meta{font-size:13px;color:hsl(var(--h) 40% 78%);margin-bottom:12px}
 .thumbs{display:flex;gap:8px}
-.thumbs .tn{flex:1;min-width:0}
+.thumbs .tn{flex:0 0 calc((100% - 32px)/5)}
 .tn{aspect-ratio:1;border-radius:12px;overflow:hidden;position:relative;background:var(--surf2)}
 .tn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tn.ph{display:flex;align-items:center;justify-content:center;color:var(--mut);background:linear-gradient(135deg,var(--surf2),var(--surf))}
@@ -118,6 +118,24 @@ nav button.on{background:var(--acc);color:var(--acc-ink)}nav svg{width:20px;heig
 .sheet .big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sheet .big img+img{animation:flip 1.8s steps(1) infinite}
 .sheet h2{margin:16px 0 2px}.sheet p{color:var(--mut);margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:9px 16px;border-radius:99px;background:var(--surf);border:1px solid var(--line);color:var(--mut);font-weight:600;font-size:14px}
+.chips button.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.newcard{border:1.5px dashed rgba(255,255,255,.18);border-radius:var(--r);padding:18px;text-align:center;color:var(--tx);font-weight:700;margin-bottom:12px;cursor:pointer}
+.pill{display:inline-block;background:var(--acc-soft);padding:3px 12px;border-radius:99px;margin-top:3px;font-size:15px}
+.field{width:100%;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--tx);font:inherit;font-size:18px;margin:4px 0 14px}
+.edrow{display:flex;align-items:center;gap:10px;padding:10px;background:var(--surf);border:1px solid var(--line);border-radius:18px;margin-bottom:8px}
+.edrow .tn{width:56px;flex:none}.edrow b{display:block;font-size:15px;line-height:1.2}
+.edrow input{width:100%;background:var(--surf2);border:0;border-radius:10px;padding:8px 10px;color:var(--acc);font:inherit;font-weight:700;margin-top:5px}
+.mini{display:flex;flex-direction:column;gap:3px}.mini button{width:34px;height:28px;border-radius:8px;background:var(--surf2);color:var(--mut);font-size:12px}
+.dlg{background:var(--surf);border:1px solid var(--line);border-radius:24px;padding:20px;width:min(100%,440px);max-height:82vh;overflow:auto}
+.dlg h2{margin:0 0 4px;font-size:20px}.dlg .sub{color:var(--mut);font-size:13px}
+.repbox{display:flex;gap:10px;align-items:center;margin:14px 0}
+.repbox button{width:52px;height:52px;border-radius:50%;background:var(--surf2);font-size:26px;flex:none}
+.repbox input{flex:1;min-width:0;text-align:center;font-size:26px;font-weight:800;background:var(--surf2);border:0;border-radius:16px;padding:12px;color:var(--acc);font-family:inherit}
+.pick .item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;cursor:pointer}
+.pick .item:active{background:var(--surf2)}.pick .tn{width:48px;flex:none}.pick b{display:block}
 </style>
 </head>
 <body>
@@ -129,7 +147,7 @@ nav button.on{background:var(--acc);color:var(--acc-ink)}nav svg{width:20px;heig
 <script>
 // ---------- Library ----------
 // exercise = [name, reps/time, image id]  (image = filename in /img without -0/-1.jpg; "" = none)
-const W = [
+const BUILTIN = [
  {id:1,name:"Classic",type:"circuit",items:[["Pushups","8-15","Pushups"],["Split squats","8-12/leg","Split_Squats"],["Table rows","8-12","Inverted_Row"],["Glute bridges","15","Butt_Lift_Bridge"],["Plank","40s","Plank"]]},
  {id:2,name:"Pull-focus",type:"circuit",items:[["Table rows","10-15","Inverted_Row"],["Towel curls (isometric)","20s","fig-towel-curl"],["Reverse lunges","10/leg","Crossover_Reverse_Lunge"],["Pike pushups","6-10","fig-pike-pushup"],["Hollow hold","30s","fig-hollow-hold"]]},
  {id:3,name:"Legs-heavy",type:"circuit",items:[["Squats (3s down)","12","Bodyweight_Squat"],["Step-ups","10/leg","Step-up_with_Knee_Raise"],["Single-leg bridges","10/leg","Single_Leg_Glute_Bridge"],["Pushups","10","Pushups"],["Side plank","30s/side","Side_Bridge"]]},
@@ -141,8 +159,23 @@ const W = [
  {id:9,name:"Minimal-time EMOM",type:"emom",cycles:4,items:[["Pushups","10","Pushups"],["Squats","15","Bodyweight_Squat"],["Rows","10","Inverted_Row"],["Plank","30s","Plank"],["Rest / mobility","",""]]},
  {id:10,name:"Max-effort AMRAP",type:"amrap",minutes:18,items:[["Pushups","5","Pushups"],["Squats","10","Bodyweight_Squat"],["Rows","5","Inverted_Row"],["Bridges","10","Butt_Lift_Bridge"],["Plank","20s","Plank"]]},
 ];
-const hue = w => (w.id*36+90)%360;
-const dur = w => w.type==="emom" ? `EMOM · ${w.cycles*5} min` : w.type==="amrap" ? `AMRAP · ${w.minutes} min` : `Circuit · ~20 min`;
+const TAGS = {1:"full",2:"pull",3:"legs",4:"push",5:"full",6:"full",7:"core",8:"full",9:"timed",10:"timed"};
+const FILTERS = [["all","All"],["push","Push"],["pull","Pull"],["legs","Legs"],["core","Core"],["full","Full body"],["timed","EMOM / AMRAP"],["mine","Mine"]];
+// exercises you can pick when building your own workout
+const CAT = [["Pushups","10","Pushups"],["Wide pushups","10","Push-Up_Wide"],["Incline pushups","10","Incline_Push-Up"],["Decline pushups","10","Decline_Push-Up"],["Pike pushups","8","fig-pike-pushup"],["Archer pushups","5/side","fig-archer-pushup"],["Explosive pushups","6","Plyo_Push-up"],["Chair dips","12","Bench_Dips"],
+ ["Squats","15","Bodyweight_Squat"],["Jump squats","10","Freehand_Jump_Squat"],["Split squats","10/leg","Split_Squats"],["Lunges","10/leg","Bodyweight_Walking_Lunge"],["Reverse lunges","10/leg","Crossover_Reverse_Lunge"],["Step-ups","10/leg","Step-up_with_Knee_Raise"],["Pistol squat to chair","5/leg","fig-pistol-squat"],["Skater jumps","10/side","Lateral_Bound"],
+ ["Table rows","10","Inverted_Row"],["One-arm towel row","8/side","fig-towel-row"],["Towel curls (isometric)","20s","fig-towel-curl"],["Superman","10","Superman"],
+ ["Glute bridges","15","Butt_Lift_Bridge"],["Single-leg bridge","10/leg","Single_Leg_Glute_Bridge"],
+ ["Plank","40s","Plank"],["Side plank","30s/side","Side_Bridge"],["Hollow hold","30s","fig-hollow-hold"],["Mountain climbers","30s","Mountain_Climbers"],["Dead bug","10/side","Dead_Bug"],["Leg raises","10","Flat_Bench_Lying_Leg_Raise"],["Bird-dog","10/side","fig-bird-dog"]];
+const loadCustom = () => store.get("wk_custom",[]).map(c=>({...c,custom:true,type:"circuit"}));
+let W = [];
+const refreshW = () => { W = [...BUILTIN,...loadCustom()]; };
+const tagOf = w => w.custom ? "mine" : TAGS[w.id];
+const hue = w => typeof w.id==="number" ? (w.id*36+90)%360 : Math.abs([...String(w.id)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))%360;
+const dur = w => w.custom ? `Custom · ${w.items.length} exercises` : w.type==="emom" ? `EMOM · ${w.cycles*5} min` : w.type==="amrap" ? `AMRAP · ${w.minutes} min` : `Circuit · ~20 min`;
+// reps you changed on the built-in workouts are stored apart, so the defaults are never lost
+const repsOv = () => store.get("wk_reps",{});
+const itemsOf = w => { const ov = w.custom ? {} : (repsOv()[w.id]||{}); return w.items.map((it,k)=>[it[0], ov[k]??it[1], it[2]]); };
 
 // ---------- Helpers ----------
 const $ = s => document.querySelector(s);
@@ -151,6 +184,7 @@ const fmt = s => { s=Math.max(0,Math.floor(s)); return `${pad(Math.floor(s/60))}
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
+refreshW();
 const ICON_PH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>';
 const src = (img,n) => `img/${img}-${n}.${img.startsWith("fig-")?"svg":"jpg"}`;
 const thumb = img => img ? `<div class="tn"><img src="${src(img,0)}" loading="lazy" alt=""></div>` : `<div class="tn ph">${ICON_PH}</div>`;
@@ -192,37 +226,43 @@ function streak(){
 
 // ---------- State ----------
 let tab="lib", sel=null, run=null, tick=null, calMonth=new Date(), calDay=ymd(new Date());
-const cfg = id => ({rounds:W.find(w=>w.id===id).cycles||3,rest:60,...store.get("cfg"+id,{})});
+const cfg = id => ({rounds:(W.find(w=>String(w.id)===String(id))||{}).cycles||3,rest:60,...store.get("cfg"+id,{})});
+let filter = store.get("wk_filter","all"), editing = null;
 const C = 2*Math.PI*120;
 
 // ---------- Views ----------
 function render(){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
-  $("#nav").style.display = (run||sel) ? "none" : "flex";
+  $("#nav").style.display = (run||sel||editing) ? "none" : "flex";
   document.body.dataset.phase = run ? run.phase==="rest" ? "rest" : run.phase==="done" ? "done" : "work" : "";
   const a=$("#app");
   if(run) return a.innerHTML=runView();
+  if(editing) return a.innerHTML=edView();
   if(tab==="cal") return a.innerHTML=calView();
   a.innerHTML = sel ? detailView(sel) : libView();
 }
 function libView(){
   const wk=new Date(); wk.setDate(wk.getDate()-6); const wkS=ymd(wk);
   const week=entries.filter(e=>e.date>=wkS).length;
+  const vis=W.filter(w=>filter==="all"||tagOf(w)===filter);
   return `<div class="top"><div class="eyebrow">${new Date().toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long"})}</div><h1>Pick a workout</h1></div>
   <div class="stats"><div class="stat"><b>${streak()}</b><span>day streak</span></div><div class="stat"><b>${week}</b><span>last 7 days</span></div><div class="stat"><b>${entries.length}</b><span>total</span></div></div>`
-  + W.map(w=>`<div class="card" style="--h:${hue(w)}" data-open="${w.id}"><div class="num">${w.id}</div><h3>${esc(w.name)}</h3><div class="meta">${dur(w)}</div><div class="thumbs">${w.items.slice(0,5).map(i=>thumb(i[2])).join("")}</div></div>`).join("");
+  + `<div class="chips">${FILTERS.map(([k,l])=>`<button class="${k===filter?"on":""}" data-filter="${k}">${l}</button>`).join("")}</div><div class="newcard" data-new>+ Create your own workout</div>`
+  + (vis.length ? vis.map(w=>`<div class="card" style="--h:${hue(w)}" data-open="${esc(w.id)}"><div class="num">${w.custom?"★":w.id}</div><h3>${esc(w.name)}</h3><div class="meta">${dur(w)}</div><div class="thumbs">${itemsOf(w).slice(0,5).map(i=>thumb(i[2])).join("")}</div></div>`).join("") : `<p class="note">${filter==="mine"?"You haven't created a workout yet. Tap “Create your own workout” above.":"No workouts here."}</p>`);
 }
-function exRow(i,k,cls=""){ return `<div class="ex ${cls}" data-view="${esc(i[2])}" data-name="${esc(i[0])}" data-rep="${esc(i[1])}">${thumb(i[2])}<div><b>${esc(i[0])}</b><span class="rep">${esc(i[1])}</span></div><span class="idx">${k+1}</span></div>`; }
+function exRow(i,k,cls="",edit=false){ return `<div class="ex ${cls}" data-view="${esc(i[2])}" data-name="${esc(i[0])}" data-rep="${esc(i[1])}">${thumb(i[2])}<div><b>${esc(i[0])}</b>${edit?`<button class="rep pill" data-edit="${k}">${esc(i[1]||"set")} ✎</button>`:`<span class="rep">${esc(i[1])}</span>`}</div><span class="idx">${k+1}</span></div>`; }
 function stepper(label,key,val,d){ return `<div class="row"><span>${label}</span><div class="step"><button data-step="${key}" data-d="-${d}">−</button><span>${val}</span><button data-step="${key}" data-d="${d}">+</button></div></div>`; }
 function detailView(w){
-  const c=cfg(w.id); let setup="", note="";
+  const c=cfg(w.id), its=itemsOf(w); let setup="", note="";
   if(w.type==="circuit"){ setup=stepper("Rounds","rounds",c.rounds,1)+stepper("Break between rounds","rest",c.rest+"s",15); note="Stop 1-2 reps short of failure. Last round: to failure."; }
   if(w.type==="emom"){ setup=stepper("Repeats (5 min each)","rounds",c.rounds,1); note="Every minute on the minute. The app switches exercise for you."; }
   if(w.type==="amrap"){ note="As many rounds as possible. Tap “Round done” after each one."; }
+  const hasOv=!w.custom&&Object.keys(repsOv()[w.id]||{}).length;
+  const manage = w.custom ? `<div class="two"><button class="ghost" data-edit-wk>Edit workout</button><button class="ghost" data-del-wk style="color:var(--bad)">Delete</button></div>` : hasOv ? `<button class="ghost" data-reset-reps>Reset reps to default</button>` : "";
   return `<button class="back" data-back>‹ Back</button>
-  <div class="hero"><div class="eyebrow">${dur(w)}</div><h1>${esc(w.name)}</h1><p>Tap an exercise to see how it's done.</p></div>
-  ${w.items.map((i,k)=>exRow(i,k)).join("")}
-  ${setup?`<div class="panel">${setup}</div>`:""}<p class="note">${note}</p>
+  <div class="hero"><div class="eyebrow">${dur(w)}</div><h1>${esc(w.name)}</h1><p>Tap an exercise to see how it's done. Tap the reps to change them.</p></div>
+  ${its.map((i,k)=>exRow(i,k,"",true)).join("")}
+  ${setup?`<div class="panel">${setup}</div>`:""}<p class="note">${note}</p>${manage}
   <div class="dock"><button class="cta" data-start>Start workout</button></div>`;
 }
 function ring(cls,off,sub){ return `<div class="ringbox ${cls}" id="ringbox"><svg viewBox="0 0 280 280"><circle class="bg" cx="140" cy="140" r="120"/><circle class="fg" id="ring" cx="140" cy="140" r="120" stroke-dasharray="${cls==="ind"?`190 ${C-190}`:C}" stroke-dashoffset="${off}"/></svg><div class="clockwrap"><div class="clock" id="clock">00:00</div><div class="clocksub">${sub}</div></div></div>`; }
@@ -244,15 +284,15 @@ function runView(){
     pips=Array.from({length:r.rounds},(_,k)=>`<i class="${k<r.idx||(k===r.idx&&r.phase==="rest")?"d":k===r.idx?"c":""}"></i>`).join("");
     sub=r.phase==="rest"?`Round ${r.idx+2} starts automatically`:"time in this round";
     dock=r.phase==="work"?`<button class="cta lapbtn" data-lap>${r.idx===r.rounds-1?"Finish":"Lap"}</button>`:`<button class="ghost" data-skip>Skip rest</button>`;
-    list=w.items.map((i,k)=>exRow(i,k,r.phase==="rest"?"dim":"")).join("");
+    list=r.items.map((i,k)=>exRow(i,k,r.phase==="rest"?"dim":"")).join("");
   } else if(w.type==="emom"){
     head=`Minute ${r.min+1} of ${r.rounds*5}`; sub="left this minute";
     pips=Array.from({length:r.rounds*5},(_,k)=>`<i class="${k<r.min?"d":k===r.min?"c":""}"></i>`).join("");
-    list=w.items.map((i,k)=>exRow(i,k,k===r.min%5?"cur":"dim")).join("");
+    list=r.items.map((i,k)=>exRow(i,k,k===r.min%5?"cur":"dim")).join("");
   } else {
     head=`${r.laps.length} round${r.laps.length===1?"":"s"} done`; sub="time left";
     dock=`<button class="cta lapbtn" data-lap>Round done</button>`;
-    list=w.items.map((i,k)=>exRow(i,k)).join("");
+    list=r.items.map((i,k)=>exRow(i,k)).join("");
   }
   const mode = w.type==="circuit"&&r.phase==="work" ? "ind" : "";
   return `<div class="run"><div class="runtop"><button class="x" data-stop aria-label="Stop"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="phase">${head}</div><div style="width:42px"></div></div>
@@ -276,11 +316,61 @@ function calView(){
     <div class="two"><button class="ghost" data-export>Export .md</button><label class="ghost">Import .md<input type="file" accept=".md,text/markdown,text/plain" data-import hidden></label></div>`;
 }
 
+// ---------- Custom workouts and reps ----------
+function edView(){
+  const e=editing;
+  return `<button class="back" data-ed-cancel>‹ Cancel</button>
+  <div class="hero"><h1>${e.id?"Edit workout":"New workout"}</h1><p>Name it, add exercises and set the reps. Rounds and break are set before you start.</p></div>
+  <input class="field" id="ed-name" placeholder="Workout name" maxlength="40" value="${esc(e.name)}">
+  ${e.items.map((i,k)=>`<div class="edrow">${thumb(i[2])}<div style="flex:1;min-width:0"><b>${esc(i[0])}</b><input data-ed-reps="${k}" value="${esc(i[1])}" placeholder="reps or time" maxlength="24"></div><div class="mini"><button data-ed-up="${k}">▲</button><button data-ed-down="${k}">▼</button></div><button class="x" data-ed-del="${k}" aria-label="Remove">✕</button></div>`).join("")}
+  <button class="ghost" data-ed-add>+ Add exercise</button>
+  <div class="dock"><button class="cta" data-ed-save>Save workout</button></div>`;
+}
+function edSave(){
+  const e=editing; e.name=(e.name||"").trim()||"My workout";
+  if(!e.items.length){ alert("Add at least one exercise."); return; }
+  const items=e.items.map(i=>[i[0],String(i[1]||"").trim(),i[2]||""]);
+  const list=store.get("wk_custom",[]); let id=e.id;
+  if(id){ const j=list.findIndex(c=>c.id===id); if(j>=0) list[j]={id,name:e.name,items}; else list.push({id,name:e.name,items}); }
+  else{ id="c"+Date.now().toString(36); list.push({id,name:e.name,items}); }
+  store.set("wk_custom",list); refreshW(); editing=null; sel=W.find(w=>w.id===id); scrollTo(0,0); render();
+}
+function pickSheet(){
+  const s=document.createElement("div"); s.className="sheet";
+  s.innerHTML=`<div class="dlg pick"><h2>Add exercise</h2><input class="field" id="pk-q" placeholder="Search, or type a new name" autocomplete="off" style="margin:8px 0"><div id="pk-list"></div></div>`;
+  const q=s.querySelector("#pk-q"), list=s.querySelector("#pk-list");
+  const draw=()=>{ const t=q.value.trim().toLowerCase(), m=CAT.filter(i=>i[0].toLowerCase().includes(t));
+    list.innerHTML=(t&&!CAT.some(i=>i[0].toLowerCase()===t)?`<div class="item" data-own><div class="tn ph">${ICON_PH}</div><div><b>Add “${esc(q.value.trim())}”</b><span class="sub">your own exercise</span></div></div>`:"")
+      +m.map(i=>`<div class="item" data-cat="${CAT.indexOf(i)}">${thumb(i[2])}<div><b>${esc(i[0])}</b><span class="sub">${esc(i[1])}</span></div></div>`).join(""); };
+  q.oninput=draw; draw();
+  s.addEventListener("click",ev=>{ ev.stopPropagation(); if(ev.target===s) return s.remove(); const it=ev.target.closest(".item"); if(!it) return;
+    editing.items.push(it.dataset.cat!==undefined ? [...CAT[+it.dataset.cat]] : [q.value.trim().slice(0,40),"10",""]); s.remove(); render(); });
+  document.body.appendChild(s);
+}
+const bump=(txt,dir)=>{ if(!/\d/.test(txt)) return dir>0?"10":""; const step=/\d+s\b/.test(txt)?5:1; return txt.replace(/\d+/g,n=>Math.max(1,+n+dir*step)); };
+function repSheet(w,k){
+  const base=w.items[k][1], cur=itemsOf(w)[k][1];
+  const s=document.createElement("div"); s.className="sheet";
+  s.innerHTML=`<div class="dlg"><h2>${esc(w.items[k][0])}</h2><div class="sub">Reps or time, e.g. 12, 8-12, 10/leg, 40s</div>
+    <div class="repbox"><button data-s="-1">−</button><input id="repin" value="${esc(cur)}" maxlength="24" autocomplete="off"><button data-s="1">+</button></div>
+    <button class="cta" data-ok style="padding:16px;font-size:18px">Save</button>${w.custom?"":`<button class="ghost" data-def>Reset to default (${esc(base||"none")})</button>`}</div>`;
+  const inp=s.querySelector("#repin");
+  const done=val=>{
+    val=val.trim().slice(0,24);
+    if(w.custom){ const list=store.get("wk_custom",[]), c=list.find(x=>x.id===w.id); if(c){ c[ "items"][k][1]=val; store.set("wk_custom",list); refreshW(); sel=W.find(x=>x.id===w.id); } }
+    else{ const all=repsOv(), o=all[w.id]||{}; if(val===base) delete o[k]; else o[k]=val; if(Object.keys(o).length) all[w.id]=o; else delete all[w.id]; store.set("wk_reps",all); }
+    s.remove(); render();
+  };
+  s.addEventListener("click",ev=>{ ev.stopPropagation(); if(ev.target===s) return s.remove(); const b=ev.target.closest("button"); if(!b) return;
+    if(b.dataset.s) inp.value=bump(inp.value,+b.dataset.s); else if(b.dataset.ok!==undefined) done(inp.value); else if(b.dataset.def!==undefined) done(base); });
+  document.body.appendChild(s);
+}
+
 // ---------- Workout engine ----------
 function start(){
   const w=sel, c=cfg(w.id); unlock();
   const now=Date.now();
-  run={w,phase:"work",idx:0,t0:now,pStart:now,laps:[],rounds:c.rounds,rest:c.rest,min:0};
+  run={w,items:itemsOf(w),phase:"work",idx:0,t0:now,pStart:now,laps:[],rounds:c.rounds,rest:c.rest,min:0};
   if(w.type==="amrap") run.rounds=0;
   beep(1,660); scrollTo(0,0); render(); clearInterval(tick); tick=setInterval(update,250); update();
 }
@@ -329,11 +419,23 @@ function viewer(img,name,rep){
   s.onclick=()=>s.remove(); document.body.appendChild(s);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("button,[data-open],[data-day],[data-view]"); if(!t) return;
+  const t=e.target.closest("button,[data-open],[data-day],[data-view],[data-new]"); if(!t) return;
   const d=t.dataset;
   if(t.parentElement?.id==="nav"){ tab=d.t; sel=null; render(); return; }
   if(d.view!==undefined) return viewer(d.view,d.name,d.rep);
-  if(d.open){ sel=W.find(w=>w.id==d.open); scrollTo(0,0); return render(); }
+  if(d.open){ sel=W.find(w=>String(w.id)===d.open); scrollTo(0,0); return render(); }
+  if(d.filter){ filter=d.filter; store.set("wk_filter",filter); return render(); }
+  if(d.new!==undefined){ editing={id:null,name:"",items:[]}; scrollTo(0,0); return render(); }
+  if(d.editWk!==undefined){ editing={id:sel.id,name:sel.name,items:sel.items.map(i=>[...i])}; scrollTo(0,0); return render(); }
+  if(d.delWk!==undefined){ if(confirm(`Delete "${sel.name}"?`)){ store.set("wk_custom",store.get("wk_custom",[]).filter(c=>c.id!==sel.id)); try{localStorage.removeItem("cfg"+sel.id)}catch{} refreshW(); sel=null; filter="mine"; store.set("wk_filter",filter); render(); } return; }
+  if(d.edit!==undefined) return repSheet(sel,+d.edit);
+  if(d.resetReps!==undefined){ const all=repsOv(); delete all[sel.id]; store.set("wk_reps",all); return render(); }
+  if(d.edAdd!==undefined) return pickSheet();
+  if(d.edUp!==undefined){ const k=+d.edUp, it=editing.items; if(k>0) [it[k-1],it[k]]=[it[k],it[k-1]]; return render(); }
+  if(d.edDown!==undefined){ const k=+d.edDown, it=editing.items; if(k<it.length-1) [it[k+1],it[k]]=[it[k],it[k+1]]; return render(); }
+  if(d.edDel!==undefined){ editing.items.splice(+d.edDel,1); return render(); }
+  if(d.edCancel!==undefined){ editing=null; return render(); }
+  if(d.edSave!==undefined) return edSave();
   if(d.back!==undefined){ sel=null; return render(); }
   if(d.step){ const c=cfg(sel.id); c[d.step]=Math.max(d.step==="rest"?0:1,c[d.step]+ +d.d); store.set("cfg"+sel.id,c); return render(); }
   if(d.start!==undefined) return start();
@@ -345,7 +447,11 @@ document.addEventListener("click",e=>{
   if(d.mo){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +d.mo,1); return render(); }
   if(d.day){ calDay=d.day; return render(); }
 });
+document.addEventListener("input",e=>{ if(!editing) return; const t=e.target;
+  if(t.id==="ed-name") editing.name=t.value; else if(t.dataset.edReps!==undefined) editing.items[+t.dataset.edReps][1]=t.value; });
 document.addEventListener("change",e=>{ if(e.target.matches("[data-import]")&&e.target.files[0]) importLog(e.target.files[0]); });
+// one-time safety copy of the history before any newer data code touches it
+try{ if(!localStorage.getItem("wk_log_backup") && localStorage.getItem("log")) localStorage.setItem("wk_log_backup",localStorage.getItem("log")); localStorage.setItem("wk_ver","2"); }catch{}
 loadLog(); render();
 navigator.storage?.persist?.();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});

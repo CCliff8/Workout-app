@@ -14,10 +14,16 @@ The app is hosted by GitHub Pages (served from `main`). Pushing to `main` update
 ### Workouts
 10 ready-made workouts: 8 circuits, 1 EMOM, 1 AMRAP. For circuits you set the rounds and the break; press **Lap** at the end of each round and the app runs the rest timer and starts the next round by itself. Tap an exercise to see a short photo animation of the movement.
 
+- **Filter** the library by Push / Pull / Legs / Core / Full body / EMOM-AMRAP / Mine.
+- **Change reps** on any exercise: tap the green reps in a workout (built-in defaults can always be reset).
+- **Create your own workout**: pick exercises (with photos) or type your own, set reps, reorder, edit or delete later.
+
 ### History and backup
 Workouts are saved **on the phone** (browser storage). Clearing the browser's site data deletes them, so export from time to time. In the History tab:
 - **Export .md** shares/downloads `workout-log.md` (one line per workout).
 - **Import .md** restores or merges a previously exported file.
+
+Your history, settings and custom workouts live in the browser's storage and are kept when the app is updated.
 
 ## Run locally
 ```
