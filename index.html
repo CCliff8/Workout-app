@@ -136,14 +136,17 @@ nav button.on{background:var(--acc);color:var(--acc-ink)}nav svg{width:20px;heig
 .repbox input{flex:1;min-width:0;text-align:center;font-size:26px;font-weight:800;background:var(--surf2);border:0;border-radius:16px;padding:12px;color:var(--acc);font-family:inherit}
 .pick .item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;z-index:30;white-space:nowrap;animation:in .3s backwards}
-.drop{position:fixed;inset:12px;z-index:40;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(11,13,18,.88);border:2px dashed var(--acc);border-radius:28px;color:var(--acc);font-size:22px;font-weight:800}
-.drop.on{display:flex}
+/* import drop zone */
+.dz{display:block;margin-top:10px;border:2px dashed rgba(255,255,255,.22);border-radius:18px;padding:22px 16px;text-align:center;font-weight:700;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.dz small{display:block;color:var(--mut);font-weight:500;font-size:13px;margin-top:4px}
+.dz.near{border-color:var(--acc);animation:glow 1s ease-in-out infinite alternate}
+.dz.hot{border-style:solid;border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+@keyframes glow{from{background:transparent}to{background:var(--acc-soft)}}
 .pick .item:active{background:var(--surf2)}.pick .tn{width:48px;flex:none}.pick b{display:block}
 </style>
 </head>
 <body>
 <div class="wrap"><div id="app"></div></div>
-<div class="drop" id="drop">Drop your workout-log.md here to import it</div>
 <nav id="nav">
   <button data-t="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Train</button>
   <button data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>History</button>
@@ -320,7 +323,8 @@ function calView(){
     <div class="sec">${new Date(calDay+"T12:00").toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long"})}</div>
     ${dayE.length?dayE.map(e=>`<div class="entry"><b>${esc(e.name)}</b><span>${esc(e.time)} · ${esc(e.info)}</span></div>`).join(""):'<div class="entry"><span>No workout on this day.</span></div>'}
     <div class="sec">Backup</div>
-    <div class="two"><button class="ghost" data-export>Export .md</button><label class="ghost">Import .md<input type="file" accept=".md,text/markdown,text/plain" data-import hidden></label></div>`;
+    <button class="ghost" data-export style="margin-top:0">Export .md</button>
+    <label class="dz" id="dz">Import or drag .md here<small>Tap to choose a file, or drop your workout-log.md on this box</small><input type="file" accept=".md,.markdown,text/markdown,text/plain" data-import hidden></label>`;
 }
 
 // ---------- Custom workouts and reps ----------
@@ -456,16 +460,17 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{ if(!editing) return; const t=e.target;
   if(t.id==="ed-name") editing.name=t.value; else if(t.dataset.edReps!==undefined) editing.items[+t.dataset.edReps][1]=t.value; });
-// drag & drop a workout-log.md anywhere on the page (laptop)
+// drag & drop a workout-log.md onto the Import box (or anywhere on the page)
 let dragN=0;
 const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes("Files");
-addEventListener("dragenter",e=>{ if(!hasFiles(e)) return; e.preventDefault(); dragN++; $("#drop").classList.add("on"); });
-addEventListener("dragover",e=>{ if(hasFiles(e)) e.preventDefault(); });
-addEventListener("dragleave",e=>{ if(!hasFiles(e)) return; if(--dragN<=0){ dragN=0; $("#drop").classList.remove("on"); } });
+const dzMark=(near,hot)=>{ const z=$("#dz"); if(z){ z.classList.toggle("near",near); z.classList.toggle("hot",hot); } };
+addEventListener("dragenter",e=>{ if(!hasFiles(e)) return; e.preventDefault(); dragN++; dzMark(true,!!e.target.closest?.("#dz")); });
+addEventListener("dragover",e=>{ if(!hasFiles(e)) return; e.preventDefault(); dzMark(true,!!e.target.closest?.("#dz")); });
+addEventListener("dragleave",e=>{ if(!hasFiles(e)) return; if(--dragN<=0){ dragN=0; dzMark(false,false); } });
 addEventListener("drop",e=>{
-  if(!hasFiles(e)) return; e.preventDefault(); dragN=0; $("#drop").classList.remove("on");
+  if(!hasFiles(e)) return; e.preventDefault(); dragN=0; dzMark(false,false);
   const f=[...e.dataTransfer.files].find(f=>/\.(md|markdown|txt)$/i.test(f.name));
-  if(!f) return toast("Drop a .md file");
+  if(!f) return toast("That isn't a .md file");
   if(!run&&!editing){ tab="cal"; sel=null; }
   importLog(f);
 });
